@@ -1,0 +1,7 @@
+vehicle_type_id,type_name,description,hourly_rate,max_daily_rate
+1,Motorcycle,Two wheel motorcycle or scooter,50.00,250.00
+2,Car,Standard private car,100.00,700.00
+3,SUV,Sports utility vehicle,130.00,900.00
+4,Van,Passenger or delivery van,150.00,1000.00
+5,Pickup,Light pickup vehicle,140.00,950.00
+6,Mini Truck,Small commercial truck,200.00,1400.00

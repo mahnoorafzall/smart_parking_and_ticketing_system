@@ -1,0 +1,6 @@
+zone_id,zone_name,description,floor_level
+1,A,Ground Floor - Near Entrance,0
+2,B,Ground Floor - Rear Side,0
+3,C,First Floor - West Wing,1
+4,D,First Floor - East Wing,1
+5,E,Basement - Covered Parking,-1
