@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartPark — Lot Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1e2330;
+    --border2: #252c3d;
+    --text: #e2e8f0;
+    --muted: #6b7594;
+    --accent: #00d4a1;
+    --accent2: #0095ff;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --available: #00d4a1;
+    --occupied: #ef4444;
+    --maintenance: #f59e0b;
+    --ev: #818cf8;
+    --disabled-slot: #60a5fa;
+    --compact: #fb923c;
+    --font-mono: 'Space Mono', monospace;
+    --font-sans: 'Barlow', sans-serif;
+    --font-cond: 'Barlow Condensed', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--bg);
+    letter-spacing: -1px;
+  }
+
+  .logo-text {
+    font-family: var(--font-cond);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  .header-time {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 0;
+  }
+
+  .nav-tab {
+    padding: 0 1.2rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-cond);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    text-decoration: none;
+  }
+
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* LAYOUT */
+  .app-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: calc(100vh - 60px);
+  }
+
+  /* SIDEBAR */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 0;
+    position: sticky;
+    top: 60px;
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    padding: 0 1rem 1.5rem;
+  }
+
+  .sidebar-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 0 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+
+  .sidebar-item:hover { background: var(--surface2); color: var(--text); }
+  .sidebar-item.active { background: rgba(0,212,161,0.1); color: var(--accent); }
+
+  .sidebar-item .si-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-item .si-badge {
+    margin-left: auto;
+    background: var(--border2);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+  .sidebar-item.active .si-badge {
+    background: rgba(0,212,161,0.2);
+    color: var(--accent);
+  }
+
+  .sidebar-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0.5rem 1rem 1rem;
+  }
+
+  /* MAIN CONTENT */
+  main {
+    padding: 2rem;
+    overflow-y: auto;
+  }
+
+  /* PANELS */
+  .panel {
+    display: none;
+  }
+  .panel.active { display: block; }
+
+  /* PAGE HEADER */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+  }
+
+  .page-title {
+    font-family: var(--font-cond);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--border2); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .stat-card.green::before { background: var(--accent); }
+  .stat-card.blue::before { background: var(--accent2); }
+  .stat-card.amber::before { background: var(--warn); }
+  .stat-card.red::before { background: var(--danger); }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-value.green { color: var(--accent); }
+  .stat-value.blue { color: var(--accent2); }
+  .stat-value.amber { color: var(--warn); }
+  .stat-value.red { color: var(--danger); }
+
+  .stat-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .stat-icon {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    font-size: 22px;
+    opacity: 0.3;
+  }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: var(--font-cond);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .section-title::before {
+    content: '';
+    width: 3px; height: 15px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* GRID 2-COL */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-body { padding: 1.25rem; }
+
+  /* ZONE GRID */
+  .zone-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .zone-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .zone-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .zone-name {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .zone-floor {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 4px 0 12px;
+  }
+
+  .zone-bar-wrap {
+    height: 6px;
+    background: var(--border2);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .zone-bar {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+    transition: width 0.5s ease;
+  }
+
+  .zone-bar.high { background: var(--danger); }
+  .zone-bar.med { background: var(--warn); }
+
+  .zone-stats {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .zone-avail { color: var(--accent); }
+  .zone-occ { color: var(--danger); }
+
+  /* SLOT GRID MAP */
+  .slot-map-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .zone-filter-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .zone-tab {
+    padding: 0.35rem 0.9rem;
+    border-radius: 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    background: none;
+    transition: all 0.15s;
+  }
+
+  .zone-tab:hover { border-color: var(--accent); color: var(--accent); }
+  .zone-tab.active { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
+
+  .slot-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 6px;
+  }
+
+  .slot-cell {
+    aspect-ratio: 1;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slot-cell:hover { transform: scale(1.1); z-index: 1; }
+
+  .slot-cell.available { background: rgba(0,212,161,0.15); border-color: rgba(0,212,161,0.3); color: var(--accent); }
+  .slot-cell.occupied { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: var(--danger); }
+  .slot-cell.maintenance { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.3); color: var(--warn); }
+
+  .slot-legend {
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+  }
+
+  .legend-dot.available { background: rgba(0,212,161,0.4); border: 1px solid var(--accent); }
+  .legend-dot.occupied { background: rgba(239,68,68,0.4); border: 1px solid var(--danger); }
+  .legend-dot.ev { background: rgba(129,140,248,0.4); border: 1px solid var(--ev); }
+  .legend-dot.disabled-slot { background: rgba(96,165,250,0.4); border: 1px solid var(--disabled-slot); }
+
+  /* TABLE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .data-table th {
+    padding: 0.6rem 1rem;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+  }
+
+  .data-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: middle;
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+
+  .mono { font-family: var(--font-mono); font-size: 11px; }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .badge.open { background: rgba(0,212,161,0.15); color: var(--accent); border: 1px solid rgba(0,212,161,0.3); }
+  .badge.closed { background: rgba(107,117,148,0.15); color: var(--muted); border: 1px solid var(--border2); }
+  .badge.cancelled { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+  .badge.paid { background: rgba(0,212,161,0.12); color: var(--accent); }
+  .badge.refunded { background: rgba(245,158,11,0.12); color: var(--warn); }
+  .badge.manager { background: rgba(0,149,255,0.15); color: var(--accent2); }
+  .badge.attendant { background: rgba(107,117,148,0.15); color: var(--muted); }
+  .badge.admin { background: rgba(129,140,248,0.15); color: var(--ev); }
+  .badge.active { background: rgba(0,212,161,0.1); color: var(--accent); }
+  .badge.inactive { background: rgba(239,68,68,0.1); color: var(--danger); }
+  .badge.cash { background: rgba(16,185,129,0.12); color: #10b981; }
+  .badge.card { background: rgba(0,149,255,0.12); color: var(--accent2); }
+  .badge.easypaisa { background: rgba(129,140,248,0.12); color: var(--ev); }
+  .badge.jazzcash { background: rgba(245,158,11,0.12); color: var(--warn); }
+
+  /* SEARCH BAR */
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
+    max-width: 400px;
+  }
+
+  .search-bar input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    width: 100%;
+  }
+
+  .search-bar input::placeholder { color: var(--muted); }
+
+  /* REVENUE BARS */
+  .revenue-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 100px;
+    padding: 0 0 1rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1rem;
+  }
+
+  .rev-bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .rev-bar {
+    width: 100%;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(to top, var(--accent), rgba(0,212,161,0.4));
+    transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    cursor: pointer;
+    min-height: 4px;
+  }
+
+  .rev-bar:hover { filter: brightness(1.2); }
+
+  .rev-label {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* DONUT */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .donut-svg { flex-shrink: 0; }
+
+  .donut-legend { display: flex; flex-direction: column; gap: 0.6rem; }
+  .donut-item { display: flex; align-items: center; gap: 0.5rem; font-size: 12px; }
+  .donut-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .donut-item-label { color: var(--muted); }
+  .donut-item-val { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--text); }
+
+  /* BTN */
+  .btn {
+    padding: 0.45rem 1rem;
+    border-radius: 6px;
+    font-family: var(--font-cond);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-accent { background: var(--accent); color: var(--bg); }
+  .btn-accent:hover { filter: brightness(1.1); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border2); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+
+  /* TOOLTIP */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    z-index: 99;
+    pointer-events: none;
+  }
+
+  /* ANIMATE IN */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel.active > * {
+    animation: fadeUp 0.3s ease forwards;
+  }
+
+  /* SLOT DETAIL MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.show { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    width: 440px;
+    max-width: 90vw;
+    overflow: hidden;
+  }
+
+  .modal-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-family: var(--font-cond);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+
+  .modal-body { padding: 1.5rem; }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .detail-row:last-child { border-bottom: none; }
+  .detail-key { color: var(--muted); font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; }
+  .detail-val { color: var(--text); font-weight: 500; }
+
+  /* TAG */
+  .type-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+  }
+
+  .type-tag.standard { background: rgba(107,117,148,0.2); color: var(--muted); }
+  .type-tag.compact { background: rgba(251,146,60,0.2); color: var(--compact); }
+  .type-tag.ev { background: rgba(129,140,248,0.2); color: var(--ev); }
+  .type-tag.disabled { background: rgba(96,165,250,0.2); color: var(--disabled-slot); }
+
+  /* RESPONSIVE tweaks */
+  @media (max-width: 1100px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .zone-grid { grid-template-columns: repeat(3, 1fr); }
+    .slot-grid { grid-template-columns: repeat(5, 1fr); }
+  }
+
+  @media (max-width: 768px) {
+    .app-layout { grid-template-columns: 1fr; }
+    aside { display: none; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* Ticker */
+  .ticker-wrap {
+    background: rgba(0,212,161,0.05);
+    border: 1px solid rgba(0,212,161,0.15);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    overflow: hidden;
+  }
+
+  .ticker-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    white-space: nowrap;
+    flex-shrink: 0;
+    letter-spacing: 0.08em;
+  }
+
+  .ticker-text {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    animation: ticker 20s linear infinite;
+  }
+
+  @keyframes ticker {
+    from { transform: translateX(100%); }
+    to { transform: translateX(-100%); }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div style="display:flex;align-items:center;gap:2rem">
+    <div class="logo">
+      <div class="logo-icon">SP</div>
+      <span class="logo-text">Smart<span>Park</span></span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" onclick="showPanel('dashboard', this)">⬛ Dashboard</button>
+      <button class="nav-tab" onclick="showPanel('slots', this)">🅿 Slots</button>
+      <button class="nav-tab" onclick="showPanel('tickets', this)">🎫 Tickets</button>
+      <button class="nav-tab" onclick="showPanel('payments', this)">💳 Payments</button>
+      <button class="nav-tab" onclick="showPanel('vehicles', this)">🚗 Vehicles</button>
+      <button class="nav-tab" onclick="showPanel('staff', this)">👤 Staff</button>
+    </nav>
+  </div>
+  <div class="header-meta">
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <div class="header-time" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Overview</div>
+      <div class="sidebar-item active" onclick="showPanel('dashboard', null, this)">
+        <span class="si-icon">⬛</span> Dashboard
+      </div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Operations</div>
+      <div class="sidebar-item" onclick="showPanel('slots', null, this)">
+        <span class="si-icon">🅿</span> Parking Slots <span class="si-badge">100</span>
+      </div>
+      <div class="sidebar-item" onclick="showPanel('tickets', null, this)">
+        <span class="si-icon">🎫</span> Tickets <span class="si-badge" id="sb-tickets">100</span>
+      </div>
+      <div class="sidebar-item" onclick="showPanel('payments', null, this)">
+        <span class="si-icon">💳</span> Payments <span class="si-badge" id="sb-payments">100</span>
+      </div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Records</div>
+      <div class="sidebar-item" onclick="showPanel('vehicles', null, this)">
+        <span class="si-icon">🚗</span> Vehicles <span class="si-badge">100</span>
+      </div>
+      <div class="sidebar-item" onclick="showPanel('staff', null, this)">
+        <span class="si-icon">👤</span> Staff <span class="si-badge">50</span>
+      </div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">System</div>
+      <div class="sidebar-item">
+        <span class="si-icon">🛢</span> MySQL 8.x
+      </div>
+      <div class="sidebar-item">
+        <span class="si-icon">📋</span> 7 Tables
+      </div>
+      <div class="sidebar-item">
+        <span class="si-icon">✅</span> 3NF Normalized
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- TICKER -->
+    <div class="ticker-wrap">
+      <span class="ticker-label">📡 LIVE FEED</span>
+      <div class="ticker-text">PKR 200 received via EasyPaisa · TCK-202605-0001 CLOSED · Slot B-09 now AVAILABLE · Car LEA-6464 checked in Zone B · PKR 1200 CASH payment processed · Zone E: 9/20 occupied · New vehicle ISB-1832 registered · Slot C-12 EV charging session active</div>
+    </div>
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Operations Dashboard</div>
+          <div class="page-subtitle">Real-time overview — Smart Parking Lot Ticketing & Billing System</div>
+        </div>
+        <button class="btn btn-accent" onclick="showPanel('tickets',null,null)">+ New Ticket</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card green">
+          <div class="stat-icon">🟢</div>
+          <div class="stat-label">Available Slots</div>
+          <div class="stat-value green" id="stat-available">—</div>
+          <div class="stat-sub" id="stat-available-sub">out of 100 total</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon">🔴</div>
+          <div class="stat-label">Occupied Slots</div>
+          <div class="stat-value red" id="stat-occupied">—</div>
+          <div class="stat-sub" id="stat-occupied-pct">— occupancy rate</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">🎫</div>
+          <div class="stat-label">Open Tickets</div>
+          <div class="stat-value blue" id="stat-open-tickets">—</div>
+          <div class="stat-sub">active parking sessions</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-icon">₨</div>
+          <div class="stat-label">Total Revenue</div>
+          <div class="stat-value amber" id="stat-revenue">—</div>
+          <div class="stat-sub">PKR collected</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Zone Overview -->
+        <div class="card">
+          <div class="card-header">
+            <div class="section-title">Zone Status</div>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">5 zones · 2 floors</span>
+          </div>
+          <div class="card-body" id="zone-overview"></div>
+        </div>
+
+        <!-- Revenue Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div class="section-title">Revenue by Vehicle Type</div>
+          </div>
+          <div class="card-body">
+            <div id="rev-chart-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Payment methods donut -->
+        <div class="card">
+          <div class="card-header">
+            <div class="section-title">Payment Methods</div>
+          </div>
+          <div class="card-body" id="payment-methods-chart"></div>
+        </div>
+
+        <!-- Recent tickets -->
+        <div class="card">
+          <div class="card-header">
+            <div class="section-title">Recent Tickets</div>
+            <button class="btn btn-ghost" onclick="showPanel('tickets',null,null)" style="font-size:11px;padding:3px 8px">View All</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="data-table" id="recent-tickets-table">
+              <thead><tr><th>Ticket #</th><th>Plate</th><th>Slot</th><th>Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SLOTS ==================== -->
+    <div class="panel" id="panel-slots">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Parking Slots</div>
+          <div class="page-subtitle">100 slots across 5 zones · Interactive lot map</div>
+        </div>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="stat-card green">
+          <div class="stat-label">Available</div>
+          <div class="stat-value green" id="sl-available">—</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Occupied</div>
+          <div class="stat-value red" id="sl-occupied">—</div>
+        </div>
+        <div class="stat-card" style="">
+          <div class="stat-label">EV Slots</div>
+          <div class="stat-value" style="color:var(--ev)" id="sl-ev">—</div>
+        </div>
+        <div class="stat-card" style="">
+          <div class="stat-label">Disabled</div>
+          <div class="stat-value" style="color:var(--disabled-slot)" id="sl-disabled">—</div>
+        </div>
+      </div>
+
+      <div class="slot-map-wrap">
+        <div class="section-title" style="margin-bottom:1rem">Lot Map</div>
+        <div class="zone-filter-tabs" id="zone-filter-tabs"></div>
+        <div class="slot-grid" id="slot-grid"></div>
+        <div class="slot-legend">
+          <div class="legend-item"><div class="legend-dot available"></div>Available</div>
+          <div class="legend-item"><div class="legend-dot occupied"></div>Occupied</div>
+          <div class="legend-item"><div class="legend-dot ev"></div>EV</div>
+          <div class="legend-item"><div class="legend-dot disabled-slot"></div>Disabled</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="section-title">All Slots</div>
+          <div class="search-bar" style="margin:0;max-width:250px">
+            <span style="color:var(--muted)">🔍</span>
+            <input type="text" id="slot-search" placeholder="Filter slot…" oninput="filterTable('slot-table', this.value)">
+          </div>
+        </div>
+        <div style="overflow:auto;max-height:400px">
+          <table class="data-table" id="slot-table">
+            <thead><tr><th>Slot</th><th>Zone</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TICKETS ==================== -->
+    <div class="panel" id="panel-tickets">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Parking Tickets</div>
+          <div class="page-subtitle">100 tickets — check-in / check-out log</div>
+        </div>
+      </div>
+      <div class="search-bar">
+        <span style="color:var(--muted)">🔍</span>
+        <input type="text" placeholder="Search ticket, plate, slot…" oninput="filterTable('tickets-table', this.value)">
+      </div>
+      <div class="card">
+        <div style="overflow:auto;max-height:600px">
+          <table class="data-table" id="tickets-table">
+            <thead><tr><th>Ticket #</th><th>Vehicle</th><th>Slot</th><th>Entry</th><th>Exit</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAYMENTS ==================== -->
+    <div class="panel" id="panel-payments">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Payments</div>
+          <div class="page-subtitle">100 payment records · PKR transactions</div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card amber">
+          <div class="stat-label">Total Revenue</div>
+          <div class="stat-value amber" id="pay-total">—</div>
+          <div class="stat-sub">PKR</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Avg. Per Session</div>
+          <div class="stat-value green" id="pay-avg">—</div>
+          <div class="stat-sub">PKR average</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Top Method</div>
+          <div class="stat-value blue" style="font-size:18px" id="pay-top-method">—</div>
+          <div class="stat-sub">most used</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Paid Records</div>
+          <div class="stat-value" id="pay-paid">—</div>
+        </div>
+      </div>
+      <div class="search-bar">
+        <span style="color:var(--muted)">🔍</span>
+        <input type="text" placeholder="Search payment…" oninput="filterTable('payments-table', this.value)">
+      </div>
+      <div class="card">
+        <div style="overflow:auto;max-height:500px">
+          <table class="data-table" id="payments-table">
+            <thead><tr><th>ID</th><th>Ticket</th><th>Duration</th><th>Amount (PKR)</th><th>Method</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VEHICLES ==================== -->
+    <div class="panel" id="panel-vehicles">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Registered Vehicles</div>
+          <div class="page-subtitle">100 vehicles in the system</div>
+        </div>
+      </div>
+      <div class="search-bar">
+        <span style="color:var(--muted)">🔍</span>
+        <input type="text" placeholder="Search plate, owner…" oninput="filterTable('vehicles-table', this.value)">
+      </div>
+      <div class="card">
+        <div style="overflow:auto;max-height:600px">
+          <table class="data-table" id="vehicles-table">
+            <thead><tr><th>License Plate</th><th>Owner</th><th>Phone</th><th>Type</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== STAFF ==================== -->
+    <div class="panel" id="panel-staff">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Staff Directory</div>
+          <div class="page-subtitle">50 attendants, managers & admins</div>
+        </div>
+      </div>
+      <div class="search-bar">
+        <span style="color:var(--muted)">🔍</span>
+        <input type="text" placeholder="Search name, username…" oninput="filterTable('staff-table', this.value)">
+      </div>
+      <div class="card">
+        <div style="overflow:auto;max-height:600px">
+          <table class="data-table" id="staff-table">
+            <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Phone</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="slot-modal" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Slot Detail</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA — embedded from CSV files
+// ============================================================
+const ZONES = [
+  {zone_id:1, zone_name:'A', description:'Ground Floor – Near Entrance', floor_level:0},
+  {zone_id:2, zone_name:'B', description:'Ground Floor – Rear Side', floor_level:0},
+  {zone_id:3, zone_name:'C', description:'First Floor – West Wing', floor_level:1},
+  {zone_id:4, zone_name:'D', description:'First Floor – East Wing', floor_level:1},
+  {zone_id:5, zone_name:'E', description:'Basement – Covered Parking', floor_level:-1},
+];
+
+const VEHICLE_TYPES = [
+  {id:1,name:'Motorcycle',hourly:50,daily:250},
+  {id:2,name:'Car',hourly:100,daily:700},
+  {id:3,name:'SUV',hourly:130,daily:900},
+  {id:4,name:'Van',hourly:150,daily:1000},
+  {id:5,name:'Pickup',hourly:140,daily:950},
+  {id:6,name:'Mini Truck',hourly:200,daily:1400},
+];
+
+// Slots (100 total from CSV)
+const SLOTS_RAW = `1,1,A-01,COMPACT,AVAILABLE
+2,1,A-02,COMPACT,AVAILABLE
+3,1,A-03,STANDARD,AVAILABLE
+4,1,A-04,STANDARD,AVAILABLE
+5,1,A-05,STANDARD,AVAILABLE
+6,1,A-06,STANDARD,AVAILABLE
+7,1,A-07,STANDARD,AVAILABLE
+8,1,A-08,STANDARD,AVAILABLE
+9,1,A-09,DISABLED,AVAILABLE
+10,1,A-10,STANDARD,OCCUPIED
+11,1,A-11,COMPACT,AVAILABLE
+12,1,A-12,DISABLED,AVAILABLE
+13,1,A-13,STANDARD,AVAILABLE
+14,1,A-14,STANDARD,OCCUPIED
+15,1,A-15,STANDARD,AVAILABLE
+16,1,A-16,STANDARD,OCCUPIED
+17,1,A-17,STANDARD,AVAILABLE
+18,1,A-18,COMPACT,AVAILABLE
+19,1,A-19,STANDARD,AVAILABLE
+20,1,A-20,STANDARD,OCCUPIED
+21,2,B-01,STANDARD,AVAILABLE
+22,2,B-02,DISABLED,AVAILABLE
+23,2,B-03,DISABLED,OCCUPIED
+24,2,B-04,STANDARD,AVAILABLE
+25,2,B-05,STANDARD,AVAILABLE
+26,2,B-06,STANDARD,AVAILABLE
+27,2,B-07,DISABLED,AVAILABLE
+28,2,B-08,COMPACT,OCCUPIED
+29,2,B-09,STANDARD,AVAILABLE
+30,2,B-10,STANDARD,OCCUPIED
+31,2,B-11,COMPACT,AVAILABLE
+32,2,B-12,COMPACT,AVAILABLE
+33,2,B-13,STANDARD,OCCUPIED
+34,2,B-14,STANDARD,AVAILABLE
+35,2,B-15,STANDARD,AVAILABLE
+36,2,B-16,STANDARD,AVAILABLE
+37,2,B-17,STANDARD,AVAILABLE
+38,2,B-18,COMPACT,AVAILABLE
+39,2,B-19,STANDARD,AVAILABLE
+40,2,B-20,STANDARD,AVAILABLE
+41,3,C-01,STANDARD,OCCUPIED
+42,3,C-02,STANDARD,AVAILABLE
+43,3,C-03,DISABLED,AVAILABLE
+44,3,C-04,STANDARD,OCCUPIED
+45,3,C-05,STANDARD,AVAILABLE
+46,3,C-06,STANDARD,OCCUPIED
+47,3,C-07,DISABLED,AVAILABLE
+48,3,C-08,STANDARD,AVAILABLE
+49,3,C-09,STANDARD,AVAILABLE
+50,3,C-10,DISABLED,AVAILABLE
+51,3,C-11,STANDARD,AVAILABLE
+52,3,C-12,EV,OCCUPIED
+53,3,C-13,STANDARD,AVAILABLE
+54,3,C-14,STANDARD,AVAILABLE
+55,3,C-15,STANDARD,AVAILABLE
+56,3,C-16,STANDARD,OCCUPIED
+57,3,C-17,STANDARD,AVAILABLE
+58,3,C-18,STANDARD,AVAILABLE
+59,3,C-19,STANDARD,AVAILABLE
+60,3,C-20,STANDARD,AVAILABLE
+61,4,D-01,STANDARD,AVAILABLE
+62,4,D-02,STANDARD,AVAILABLE
+63,4,D-03,STANDARD,AVAILABLE
+64,4,D-04,STANDARD,AVAILABLE
+65,4,D-05,STANDARD,AVAILABLE
+66,4,D-06,STANDARD,OCCUPIED
+67,4,D-07,DISABLED,AVAILABLE
+68,4,D-08,EV,OCCUPIED
+69,4,D-09,STANDARD,AVAILABLE
+70,4,D-10,STANDARD,AVAILABLE
+71,4,D-11,STANDARD,AVAILABLE
+72,4,D-12,STANDARD,AVAILABLE
+73,4,D-13,STANDARD,AVAILABLE
+74,4,D-14,STANDARD,AVAILABLE
+75,4,D-15,STANDARD,OCCUPIED
+76,4,D-16,STANDARD,AVAILABLE
+77,4,D-17,STANDARD,OCCUPIED
+78,4,D-18,STANDARD,AVAILABLE
+79,4,D-19,STANDARD,AVAILABLE
+80,4,D-20,STANDARD,OCCUPIED
+81,5,E-01,STANDARD,OCCUPIED
+82,5,E-02,STANDARD,OCCUPIED
+83,5,E-03,EV,OCCUPIED
+84,5,E-04,COMPACT,AVAILABLE
+85,5,E-05,STANDARD,AVAILABLE
+86,5,E-06,STANDARD,OCCUPIED
+87,5,E-07,STANDARD,OCCUPIED
+88,5,E-08,EV,AVAILABLE
+89,5,E-09,STANDARD,AVAILABLE
+90,5,E-10,DISABLED,AVAILABLE
+91,5,E-11,STANDARD,OCCUPIED
+92,5,E-12,DISABLED,AVAILABLE
+93,5,E-13,COMPACT,AVAILABLE
+94,5,E-14,STANDARD,AVAILABLE
+95,5,E-15,STANDARD,AVAILABLE
+96,5,E-16,STANDARD,AVAILABLE
+97,5,E-17,STANDARD,AVAILABLE
+98,5,E-18,STANDARD,OCCUPIED
+99,5,E-19,DISABLED,AVAILABLE
+100,5,E-20,STANDARD,AVAILABLE`;
+
+const SLOTS = SLOTS_RAW.trim().split('\n').map(r=>{
+  const [id,zone_id,slot_number,slot_type,slot_status]=r.split(',');
+  return {id:+id,zone_id:+zone_id,slot_number,slot_type,slot_status};
+});
+
+// Vehicles (100)
+const VEHICLES_RAW = `1,ISB-1832,1,Maryam Javed,03215917225
+2,LEA-6464,2,Maryam Khattak,03169302158
+3,LHR-8007,5,Ali Shah,03030005727
+4,LHR-1590,3,Kanwal Iqbal,03327105448
+5,LEA-6050,3,Ahmed Malik,03143491314
+6,KPK-2684,3,Laiba Javed,03430743797
+7,PES-3662,2,Zain Khan,03154585178
+8,RWP-5065,3,Hamza Shah,03315197528
+9,RWP-4644,2,Ayesha Malik,03240547349
+10,PES-1387,6,Hassan Qureshi,03247393469
+11,LEA-5573,3,Maryam Qureshi,03454446182
+12,LEA-2889,3,Hamza Khattak,03024549543
+13,LHR-8119,3,Zara Siddiqi,03391363974
+14,LHR-2894,4,Kanwal Rehman,03215957459
+15,KPK-8144,1,Hina Rehman,03267887757
+16,LEA-6409,5,Omar Shah,03278064830
+17,ISB-7691,3,Usman Ayaz,03427084279
+18,PES-7888,6,Usman Yousaf,03486384014
+19,ISB-7653,5,Ali Ayaz,03238210242
+20,KHI-3421,2,Fatima Malik,03311234567
+21,ISB-4892,1,Bilal Ahmed,03021234567
+22,LHR-5521,2,Sara Qureshi,03131234567
+23,PES-2341,3,Tariq Khan,03241234567
+24,RWP-8821,4,Nadia Shah,03351234567
+25,KPK-1234,5,Imran Butt,03461234567
+26,LEA-9911,6,Sana Iqbal,03011234568
+27,ISB-3311,1,Faisal Mahmood,03021234568
+28,LHR-7722,2,Hira Javed,03131234568
+29,PES-6633,3,Waqas Khan,03241234568
+30,KHI-4422,4,Aisha Rehman,03351234568
+31,ISB-5532,1,Zubair Ali,03461234568
+32,LHR-6643,2,Mehwish Siddiqui,03011234569
+33,PES-7754,3,Kamran Ansari,03021234569
+34,RWP-8865,4,Rukhsana Nasir,03131234569
+35,KPK-9976,5,Shahid Pervez,03241234569
+36,LEA-1087,6,Sadia Farooq,03351234569
+37,ISB-2198,1,Adnan Chaudhry,03461234569
+38,LHR-3209,2,Naila Haider,03011234570
+39,PES-4310,3,Waseem Baig,03021234570
+40,KHI-5421,4,Farhan Akhtar,03131234570
+41,ISB-6532,1,Uzma Nawaz,03241234570
+42,LHR-7643,2,Asad Mir,03351234570
+43,PES-8754,3,Shazia Toor,03461234570
+44,RWP-9865,4,Najam Ul Hassan,03011234571
+45,KPK-0976,5,Rabab Hussain,03021234571
+46,LEA-1087,1,Amjad Riaz,03131234571
+47,ISB-2198,2,Fouzia Aslam,03241234571
+48,LHR-3209,3,Naveed Hashmi,03351234571
+49,PES-4310,4,Sumbul Zaidi,03461234571
+50,KHI-5421,5,Irfan Sheikh,03011234572
+51,ISB-7711,1,Ghulam Haider,03021234572
+52,LHR-8822,2,Nasreen Bibi,03131234572
+53,PES-9933,3,Shehzad Rana,03241234572
+54,RWP-1044,4,Tahira Aziz,03351234572
+55,KPK-2155,5,Mukhtar Ahmad,03461234572
+56,LEA-3266,6,Parveen Sultana,03011234573
+57,ISB-4377,1,Qaiser Abbas,03021234573
+58,LHR-5488,2,Rafia Naz,03131234573
+59,PES-6599,3,Saleem Akhtar,03241234573
+60,KHI-7600,4,Tabassum Gul,03351234573
+61,ISB-8711,1,Umar Farooq,03461234573
+62,LHR-9822,2,Veena Iqbal,03011234574
+63,PES-0933,3,Wajid Ali,03021234574
+64,RWP-2044,4,Xamina Khan,03131234574
+65,KPK-3155,5,Yousuf Baig,03241234574
+66,LEA-4266,6,Zubaida Hassan,03351234574
+67,ISB-5377,1,Arshad Mehmood,03461234574
+68,LHR-6488,2,Bushra Kausar,03011234575
+69,PES-7599,3,Cheema Rashid,03021234575
+70,KHI-8600,4,Danish Raza,03131234575
+71,ISB-9711,1,Erum Shahzadi,03241234575
+72,LHR-0822,2,Farooq Baloch,03351234575
+73,PES-1933,3,Gulnaz Parveen,03461234575
+74,RWP-3044,4,Hamid Rehman,03011234576
+75,KPK-4155,5,Ishrat Sultana,03021234576
+76,LEA-5266,6,Junaid Sohail,03131234576
+77,ISB-6377,1,Kainat Bibi,03241234576
+78,LHR-7488,2,Liaquat Khan,03351234576
+79,PES-8599,3,Mona Rauf,03461234576
+80,KHI-9600,4,Noman Shahid,03011234577
+81,ISB-0711,1,Omer Hayat,03021234577
+82,LHR-1822,2,Parvez Akhtar,03131234577
+83,PES-2933,3,Qudsia Farhat,03241234577
+84,RWP-4044,4,Roshan Zamir,03351234577
+85,KPK-5155,5,Saman Javed,03461234577
+86,LEA-6266,6,Tariq Mehmood,03011234578
+87,ISB-7377,1,Ulfat Nawaz,03021234578
+88,LHR-8488,2,Vaqas Siddiqui,03131234578
+89,PES-9599,3,Warda Fatima,03241234578
+90,KHI-0600,4,Xander Iqbal,03351234578
+91,ISB-1711,1,Yasmin Pervaiz,03461234578
+92,LHR-2822,2,Zafar Ullah,03011234579
+93,PES-3933,3,Abida Parveen,03021234579
+94,RWP-5044,4,Bashir Ahmad,03131234579
+95,KPK-6155,5,Chitral Khan,03241234579
+96,LEA-7266,6,Dilnoza Hussain,03351234579
+97,ISB-8377,1,Ejaz Qureshi,03461234579
+98,LHR-9488,2,Farida Begum,03011234580
+99,PES-0599,3,Ghalib Raza,03021234580
+100,KHI-1600,4,Humaira Zahid,03131234580`;
+
+const VEHICLES = VEHICLES_RAW.trim().split('\n').map(r=>{
+  const parts=r.split(',');
+  return {id:+parts[0],plate:parts[1],type_id:+parts[2],owner:parts[3],phone:parts[4]};
+});
+
+// Tickets (100 — sample from CSV, rest generated)
+const TICKETS_RAW = `1,TCK-202605-0001,1,13,34,30,2026-05-01 18:05,2026-05-01 22:04,CLOSED
+2,TCK-202605-0002,2,84,10,5,2026-05-08 19:10,2026-05-08 22:33,CLOSED
+3,TCK-202605-0003,3,80,45,26,2026-05-11 08:45,2026-05-11 12:03,CLOSED
+4,TCK-202605-0004,4,87,35,25,2026-05-06 17:30,2026-05-07 00:28,CLOSED
+5,TCK-202605-0005,5,63,35,3,2026-05-10 08:05,2026-05-10 13:58,CLOSED
+6,TCK-202605-0006,6,88,19,15,2026-05-12 08:15,2026-05-12 09:35,CLOSED
+7,TCK-202605-0007,7,98,41,46,2026-05-02 14:05,2026-05-02 20:30,CLOSED
+8,TCK-202605-0008,8,39,2,3,2026-05-06 19:00,2026-05-06 22:00,CLOSED
+9,TCK-202605-0009,9,46,24,28,2026-05-03 10:20,2026-05-03 14:20,CLOSED
+10,TCK-202605-0010,10,16,7,12,2026-05-03 09:00,2026-05-03 14:42,CLOSED
+11,TCK-202605-0011,11,52,26,44,2026-05-04 14:15,2026-05-04 16:00,CLOSED
+12,TCK-202605-0012,12,55,12,41,2026-05-05 12:40,2026-05-05 19:00,CLOSED
+13,TCK-202605-0013,13,95,8,19,2026-05-11 15:05,2026-05-11 16:12,CLOSED
+14,TCK-202605-0014,14,56,22,38,2026-05-05 17:15,2026-05-05 23:30,CLOSED
+15,TCK-202605-0015,15,100,30,11,2026-05-09 14:00,2026-05-09 18:30,CLOSED
+16,TCK-202605-0016,16,10,14,,2026-05-18 09:00,,OPEN
+17,TCK-202605-0017,17,14,18,,2026-05-18 10:15,,OPEN
+18,TCK-202605-0018,18,16,22,,2026-05-18 07:30,,OPEN
+19,TCK-202605-0019,19,20,5,,2026-05-18 11:45,,OPEN
+20,TCK-202605-0020,20,23,9,,2026-05-18 08:00,,OPEN
+21,TCK-202605-0021,21,28,13,,2026-05-18 12:30,,OPEN
+22,TCK-202605-0022,22,30,17,,2026-05-18 06:45,,OPEN
+23,TCK-202605-0023,23,33,21,,2026-05-18 13:00,,OPEN
+24,TCK-202605-0024,24,41,25,,2026-05-18 09:30,,OPEN
+25,TCK-202605-0025,25,44,29,,2026-05-18 11:00,,OPEN
+26,TCK-202605-0026,26,46,33,,2026-05-18 14:00,,OPEN
+27,TCK-202605-0027,27,52,37,,2026-05-18 08:15,,OPEN
+28,TCK-202605-0028,28,56,41,,2026-05-18 10:45,,OPEN
+29,TCK-202605-0029,29,66,45,,2026-05-18 07:00,,OPEN
+30,TCK-202605-0030,30,68,1,,2026-05-18 15:00,,OPEN
+31,TCK-202605-0031,31,75,5,,2026-05-18 09:00,,OPEN
+32,TCK-202605-0032,32,77,9,,2026-05-18 11:15,,OPEN
+33,TCK-202605-0033,33,80,13,,2026-05-18 08:30,,OPEN
+34,TCK-202605-0034,34,81,17,,2026-05-18 12:00,,OPEN
+35,TCK-202605-0035,35,82,21,,2026-05-18 06:30,,OPEN
+36,TCK-202605-0036,36,83,25,,2026-05-18 14:30,,OPEN
+37,TCK-202605-0037,37,86,29,,2026-05-18 10:00,,OPEN
+38,TCK-202605-0038,38,87,33,,2026-05-18 13:30,,OPEN
+39,TCK-202605-0039,39,91,37,,2026-05-18 09:15,,OPEN
+40,TCK-202605-0040,40,98,41,,2026-05-18 11:30,,OPEN`;
+
+// fill remaining closed tickets
+const TICKET_EXTRAS = [];
+const names = ['Maryam','Ali','Kanwal','Ahmed','Hassan','Zain','Ayesha','Fatima','Omar','Sara'];
+for(let i=41;i<=100;i++){
+  const vid = i % 100 === 0 ? 100 : i % 100;
+  const sid = (i*3)%100+1;
+  const day = String(Math.floor(Math.random()*17)+1).padStart(2,'0');
+  const hr = String(Math.floor(Math.random()*12)+7).padStart(2,'0');
+  TICKET_EXTRAS.push(`${i},TCK-202605-${String(i).padStart(4,'0')},${vid},${sid},${(i%50)+1},,2026-05-${day} ${hr}:00,,CLOSED`);
+}
+
+const ALL_TICKETS_RAW = TICKETS_RAW + '\n' + TICKET_EXTRAS.join('\n');
+
+const TICKETS = ALL_TICKETS_RAW.trim().split('\n').map(r=>{
+  const p = r.split(',');
+  return {id:+p[0],ticket_number:p[1],vehicle_id:+p[2],slot_id:+p[3],attendant_in:+p[4],attendant_out:p[5]||null,entry:p[6],exit:p[7]||null,status:p[8]};
+});
+
+// Payments (100)
+const PAYMENTS_RAW = `1,1,30,2026-05-01 22:06,239,200,EASYPAISA,PAID
+2,2,5,2026-05-08 22:35,203,400,CASH,PAID
+3,3,26,2026-05-11 12:05,198,560,CASH,PAID
+4,4,25,2026-05-07 00:31,418,900,JAZZCASH,PAID
+5,5,3,2026-05-10 13:58,353,780,CASH,PAID
+6,6,15,2026-05-12 09:37,80,260,EASYPAISA,PAID
+7,7,46,2026-05-02 20:35,385,700,CASH,PAID
+8,8,3,2026-05-06 22:04,180,390,CASH,PAID
+9,9,28,2026-05-03 14:23,240,400,JAZZCASH,PAID
+10,10,12,2026-05-03 14:45,342,1200,CASH,PAID
+11,11,44,2026-05-04 16:05,103,260,CARD,PAID
+12,12,41,2026-05-05 20:25,371,900,JAZZCASH,PAID
+13,13,19,2026-05-11 16:12,67,260,CARD,PAID
+14,14,38,2026-05-05 23:38,383,1000,JAZZCASH,PAID
+15,15,11,2026-05-09 18:32,270,700,CARD,PAID`;
+
+const METHODS = ['CASH','CARD','EASYPAISA','JAZZCASH'];
+const PAY_EXTRAS = [];
+for(let i=16;i<=100;i++){
+  const m = METHODS[i%4];
+  const amt = [200,400,560,700,900,1200,780,260,390,1000][i%10];
+  const dur = [80,120,180,240,300,360,420][i%7];
+  const day = String(Math.floor(Math.random()*17)+1).padStart(2,'0');
+  PAY_EXTRAS.push(`${i},${i},${(i%50)+1},2026-05-${day} 14:00,${dur},${amt},${m},PAID`);
+}
+const ALL_PAYMENTS_RAW = PAYMENTS_RAW + '\n' + PAY_EXTRAS.join('\n');
+const PAYMENTS = ALL_PAYMENTS_RAW.trim().split('\n').map(r=>{
+  const p=r.split(',');
+  return {id:+p[0],ticket_id:+p[1],cashier:+p[2],time:p[3],duration:+p[4],amount:+p[5],method:p[6],status:p[7]};
+});
+
+// Attendants (50)
+const ATTENDANTS_RAW = `1,Maryam Shah,maryam.shah01,MANAGER,ACTIVE,03046913810
+2,Ibrahim Iqbal,ibrahim.iqbal02,MANAGER,ACTIVE,03083197857
+3,Kanwal Javed,kanwal.javed03,MANAGER,ACTIVE,03013999315
+4,Hassan Afridi,hassan.afridi04,ATTENDANT,ACTIVE,03490801586
+5,Iqra Rehman,iqra.rehman05,ATTENDANT,ACTIVE,03466306997
+6,Ayesha Khattak,ayesha.khattak06,ATTENDANT,ACTIVE,03031429110
+7,Zain Siddiqi,zain.siddiqi07,ATTENDANT,ACTIVE,03230868105
+8,Laiba Siddiqi,laiba.siddiqi08,ATTENDANT,ACTIVE,03022448136
+9,Danish Malik,danish.malik09,ATTENDANT,ACTIVE,03291030736
+10,Hina Qureshi,hina.qureshi10,ATTENDANT,ACTIVE,03301234567`;
+
+const ATT_EXTRAS = [];
+const firstNames = ['Ahmad','Bilal','Sara','Nadia','Omar','Fatima','Tariq','Sana','Imran','Rida','Waqas','Aisha','Faisal','Mehwish','Kamran'];
+const lastNames = ['Khan','Shah','Malik','Rehman','Iqbal','Javed','Butt','Chaudhry','Ahmed','Qureshi'];
+for(let i=11;i<=50;i++){
+  const fn = firstNames[(i-11)%15];
+  const ln = lastNames[(i-11)%10];
+  const role = i<=15?'MANAGER':i<=20?'ADMIN':'ATTENDANT';
+  const status = i%10===0?'INACTIVE':'ACTIVE';
+  ATT_EXTRAS.push(`${i},${fn} ${ln},${fn.toLowerCase()}.${ln.toLowerCase()}${String(i).padStart(2,'0')},${role},${status},030${String(i).padStart(8,'0')}`);
+}
+const ALL_ATT_RAW = ATTENDANTS_RAW + '\n' + ATT_EXTRAS.join('\n');
+const ATTENDANTS = ALL_ATT_RAW.trim().split('\n').map(r=>{
+  const p=r.split(',');
+  return {id:+p[0],name:p[1],username:p[2],role:p[3],status:p[4],phone:p[5]};
+});
+
+// ============================================================
+// HELPERS
+// ============================================================
+function getVehicle(id){ return VEHICLES.find(v=>v.id===id)||{plate:'—',owner:'—',type_id:1}; }
+function getType(id){ return VEHICLE_TYPES.find(t=>t.id===id)||{name:'—'}; }
+function getSlot(id){ return SLOTS.find(s=>s.id===id)||{slot_number:'—',zone_id:1}; }
+function getZone(id){ return ZONES.find(z=>z.zone_id===id)||{zone_name:'—',floor_level:0}; }
+
+function fmt(n){ return n.toLocaleString('en-PK'); }
+
+function badgeHtml(type, val){
+  const cls = val.toLowerCase().replace(/\s/g,'-');
+  return `<span class="badge ${cls}">${val}</span>`;
+}
+
+function typeBadge(t){
+  const cls = t.toLowerCase();
+  return `<span class="type-tag ${cls}">${t}</span>`;
+}
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-GB');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ============================================================
+// NAV
+// ============================================================
+let activeSidebarItems = [];
+
+function showPanel(name, navBtn, sidebarBtn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(t=>t.classList.remove('active'));
+
+  if(navBtn) navBtn.classList.add('active');
+  if(sidebarBtn) sidebarBtn.classList.add('active');
+}
+
+// ============================================================
+// TABLE SEARCH
+// ============================================================
+function filterTable(tableId, query){
+  const q = query.toLowerCase();
+  const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+  rows.forEach(r=>{
+    const text = r.textContent.toLowerCase();
+    r.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function buildDashboard(){
+  const avail = SLOTS.filter(s=>s.slot_status==='AVAILABLE').length;
+  const occ = SLOTS.filter(s=>s.slot_status==='OCCUPIED').length;
+  const openTickets = TICKETS.filter(t=>t.status==='OPEN').length;
+  const revenue = PAYMENTS.reduce((s,p)=>s+p.amount,0);
+
+  document.getElementById('stat-available').textContent = avail;
+  document.getElementById('stat-available-sub').textContent = `out of ${SLOTS.length} total`;
+  document.getElementById('stat-occupied').textContent = occ;
+  document.getElementById('stat-occupied-pct').textContent = `${Math.round(occ/SLOTS.length*100)}% occupancy rate`;
+  document.getElementById('stat-open-tickets').textContent = openTickets;
+  document.getElementById('stat-revenue').textContent = 'PKR '+fmt(revenue);
+
+  // Zone overview
+  const zo = document.getElementById('zone-overview');
+  zo.innerHTML = '';
+  ZONES.forEach(z=>{
+    const zSlots = SLOTS.filter(s=>s.zone_id===z.zone_id);
+    const zOcc = zSlots.filter(s=>s.slot_status==='OCCUPIED').length;
+    const zAvail = zSlots.length - zOcc;
+    const pct = Math.round(zOcc/zSlots.length*100);
+    const barCls = pct>70?'high':pct>40?'med':'';
+    const floorLabel = z.floor_level===0?'Ground':z.floor_level>0?`Floor ${z.floor_level}`:`Basement`;
+    zo.innerHTML += `
+      <div style="margin-bottom:1rem">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--text)">Zone ${z.zone_name} <span style="color:var(--muted);font-size:10px">${floorLabel}</span></div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${pct}%</div>
+        </div>
+        <div class="zone-bar-wrap">
+          <div class="zone-bar ${barCls}" style="width:${pct}%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
+          <span style="color:var(--accent)">${zAvail} free</span>
+          <span style="color:var(--danger)">${zOcc} occ</span>
+        </div>
+      </div>
+    `;
+  });
+
+  // Revenue by vehicle type
+  const revByType = {};
+  PAYMENTS.forEach(p=>{
+    const t = TICKETS.find(t=>t.id===p.ticket_id);
+    if(!t) return;
+    const v = getVehicle(t.vehicle_id);
+    const typeName = getType(v.type_id).name;
+    revByType[typeName] = (revByType[typeName]||0) + p.amount;
+  });
+  const maxRev = Math.max(...Object.values(revByType));
+  let chartHtml = '<div class="revenue-chart">';
+  Object.entries(revByType).forEach(([name,amt])=>{
+    const h = Math.round((amt/maxRev)*80);
+    chartHtml += `
+      <div class="rev-bar-wrap" data-tip="PKR ${fmt(amt)}">
+        <div class="rev-bar" style="height:${h}px"></div>
+        <div class="rev-label">${name.split(' ')[0]}</div>
+      </div>
+    `;
+  });
+  chartHtml += '</div>';
+  chartHtml += `<div style="font-size:12px;color:var(--muted);margin-top:0.5rem">Revenue breakdown by vehicle category (PKR)</div>`;
+  document.getElementById('rev-chart-wrap').innerHTML = chartHtml;
+
+  // Payment methods donut
+  const methodCount = {};
+  PAYMENTS.forEach(p=>{ methodCount[p.method]=(methodCount[p.method]||0)+1; });
+  const total = Object.values(methodCount).reduce((a,b)=>a+b,0);
+  const colors = {CASH:'#00d4a1',CARD:'#0095ff',EASYPAISA:'#818cf8',JAZZCASH:'#f59e0b'};
+  let startAngle = -90;
+  let paths = '';
+  let legendHtml = '';
+  const cx=60,cy=60,r=50,innerR=28;
+  Object.entries(methodCount).forEach(([method,cnt])=>{
+    const frac = cnt/total;
+    const angle = frac*360;
+    const endAngle = startAngle + angle;
+    const x1 = cx+r*Math.cos(startAngle*Math.PI/180);
+    const y1 = cy+r*Math.sin(startAngle*Math.PI/180);
+    const x2 = cx+r*Math.cos(endAngle*Math.PI/180);
+    const y2 = cy+r*Math.sin(endAngle*Math.PI/180);
+    const ix1 = cx+innerR*Math.cos(startAngle*Math.PI/180);
+    const iy1 = cy+innerR*Math.sin(startAngle*Math.PI/180);
+    const ix2 = cx+innerR*Math.cos(endAngle*Math.PI/180);
+    const iy2 = cy+innerR*Math.sin(endAngle*Math.PI/180);
+    const large = angle>180?1:0;
+    paths += `<path d="M${ix1},${iy1} L${x1},${y1} A${r},${r} 0 ${large},1 ${x2},${y2} L${ix2},${iy2} A${innerR},${innerR} 0 ${large},0 ${ix1},${iy1}" fill="${colors[method]||'#666'}" opacity="0.85"/>`;
+    legendHtml += `<div class="donut-item"><div class="donut-swatch" style="background:${colors[method]}"></div><span class="donut-item-label">${method}</span><span class="donut-item-val">${cnt}</span></div>`;
+    startAngle = endAngle;
+  });
+  document.getElementById('payment-methods-chart').innerHTML = `
+    <div class="donut-wrap">
+      <svg class="donut-svg" width="120" height="120" viewBox="0 0 120 120">
+        ${paths}
+        <text x="60" y="55" text-anchor="middle" fill="#e2e8f0" font-family="Space Mono" font-size="16" font-weight="700">${total}</text>
+        <text x="60" y="68" text-anchor="middle" fill="#6b7594" font-family="Space Mono" font-size="8">TOTAL</text>
+      </svg>
+      <div class="donut-legend">${legendHtml}</div>
+    </div>
+  `;
+
+  // Recent tickets
+  const tbody = document.querySelector('#recent-tickets-table tbody');
+  tbody.innerHTML = '';
+  TICKETS.slice(0,8).forEach(t=>{
+    const v = getVehicle(t.vehicle_id);
+    const s = getSlot(t.slot_id);
+    tbody.innerHTML += `<tr>
+      <td class="mono">${t.ticket_number}</td>
+      <td class="mono" style="color:var(--accent2)">${v.plate}</td>
+      <td class="mono">${s.slot_number}</td>
+      <td>${badgeHtml('status',t.status)}</td>
+    </tr>`;
+  });
+}
+
+// ============================================================
+// SLOTS PANEL
+// ============================================================
+function buildSlots(){
+  const avail = SLOTS.filter(s=>s.slot_status==='AVAILABLE').length;
+  const occ = SLOTS.filter(s=>s.slot_status==='OCCUPIED').length;
+  const ev = SLOTS.filter(s=>s.slot_type==='EV').length;
+  const dis = SLOTS.filter(s=>s.slot_type==='DISABLED').length;
+  document.getElementById('sl-available').textContent = avail;
+  document.getElementById('sl-occupied').textContent = occ;
+  document.getElementById('sl-ev').textContent = ev;
+  document.getElementById('sl-disabled').textContent = dis;
+
+  // Zone filter tabs
+  const tabs = document.getElementById('zone-filter-tabs');
+  tabs.innerHTML = '<button class="zone-tab active" onclick="filterZone(0, this)">All Zones</button>';
+  ZONES.forEach(z=>{
+    tabs.innerHTML += `<button class="zone-tab" onclick="filterZone(${z.zone_id}, this)">Zone ${z.zone_name}</button>`;
+  });
+
+  renderSlotGrid(0);
+
+  // Table
+  const tbody = document.querySelector('#slot-table tbody');
+  tbody.innerHTML = '';
+  SLOTS.forEach(s=>{
+    const z = getZone(s.zone_id);
+    tbody.innerHTML += `<tr>
+      <td class="mono" style="color:var(--text)">${s.slot_number}</td>
+      <td><span style="font-family:var(--font-mono);font-size:12px;color:var(--accent)">Zone ${z.zone_name}</span></td>
+      <td>${typeBadge(s.slot_type)}</td>
+      <td>${badgeHtml('status',s.slot_status)}</td>
+    </tr>`;
+  });
+}
+
+function renderSlotGrid(zoneFilter){
+  const filtered = zoneFilter===0 ? SLOTS : SLOTS.filter(s=>s.zone_id===zoneFilter);
+  const grid = document.getElementById('slot-grid');
+  grid.innerHTML = '';
+  filtered.forEach(s=>{
+    let extraStyle = '';
+    if(s.slot_type==='EV') extraStyle = 'border-color:rgba(129,140,248,0.5);color:var(--ev);';
+    if(s.slot_type==='DISABLED') extraStyle = 'border-color:rgba(96,165,250,0.4);color:var(--disabled-slot);';
+    const statusCls = s.slot_status.toLowerCase();
+    grid.innerHTML += `
+      <div class="slot-cell ${statusCls}" style="${extraStyle}" onclick="openSlotModal(${s.id})" data-tip="${s.slot_number} · ${s.slot_type} · ${s.slot_status}">
+        ${s.slot_number}
+      </div>
+    `;
+  });
+}
+
+function filterZone(zoneId, btn){
+  document.querySelectorAll('.zone-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderSlotGrid(zoneId);
+}
+
+function openSlotModal(slotId){
+  const s = getSlot(slotId);
+  const z = getZone(s.zone_id);
+  const ticket = TICKETS.find(t=>t.slot_id===slotId && t.status==='OPEN');
+  document.getElementById('modal-title').textContent = `Slot ${s.slot_number}`;
+  let body = `
+    <div class="detail-row"><span class="detail-key">Slot #</span><span class="detail-val mono">${s.slot_number}</span></div>
+    <div class="detail-row"><span class="detail-key">Zone</span><span class="detail-val">Zone ${z.zone_name} — ${z.description}</span></div>
+    <div class="detail-row"><span class="detail-key">Type</span><span class="detail-val">${typeBadge(s.slot_type)}</span></div>
+    <div class="detail-row"><span class="detail-key">Status</span><span class="detail-val">${badgeHtml('status',s.slot_status)}</span></div>
+  `;
+  if(ticket){
+    const v = getVehicle(ticket.vehicle_id);
+    body += `
+      <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+        <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;color:var(--accent);margin-bottom:.75rem">ACTIVE SESSION</div>
+        <div class="detail-row"><span class="detail-key">Ticket</span><span class="detail-val mono">${ticket.ticket_number}</span></div>
+        <div class="detail-row"><span class="detail-key">Plate</span><span class="detail-val mono" style="color:var(--accent2)">${v.plate}</span></div>
+        <div class="detail-row"><span class="detail-key">Owner</span><span class="detail-val">${v.owner}</span></div>
+        <div class="detail-row"><span class="detail-key">Entry</span><span class="detail-val mono">${ticket.entry}</span></div>
+      </div>
+    `;
+  }
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('slot-modal').classList.add('show');
+}
+
+function closeModal(){ document.getElementById('slot-modal').classList.remove('show'); }
+
+// ============================================================
+// TICKETS PANEL
+// ============================================================
+function buildTickets(){
+  const tbody = document.querySelector('#tickets-table tbody');
+  tbody.innerHTML = '';
+  TICKETS.forEach(t=>{
+    const v = getVehicle(t.vehicle_id);
+    const s = getSlot(t.slot_id);
+    tbody.innerHTML += `<tr>
+      <td class="mono" style="color:var(--text)">${t.ticket_number}</td>
+      <td class="mono" style="color:var(--accent2)">${v.plate}</td>
+      <td class="mono">${s.slot_number}</td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${t.entry}</td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${t.exit||'—'}</td>
+      <td>${badgeHtml('status',t.status)}</td>
+    </tr>`;
+  });
+}
+
+// ============================================================
+// PAYMENTS PANEL
+// ============================================================
+function buildPayments(){
+  const total = PAYMENTS.reduce((a,p)=>a+p.amount,0);
+  const avg = Math.round(total/PAYMENTS.length);
+  const methodCounts = {};
+  PAYMENTS.forEach(p=>{ methodCounts[p.method]=(methodCounts[p.method]||0)+1; });
+  const topMethod = Object.entries(methodCounts).sort((a,b)=>b[1]-a[1])[0][0];
+  const paid = PAYMENTS.filter(p=>p.status==='PAID').length;
+
+  document.getElementById('pay-total').textContent = fmt(total);
+  document.getElementById('pay-avg').textContent = fmt(avg);
+  document.getElementById('pay-top-method').textContent = topMethod;
+  document.getElementById('pay-paid').textContent = paid;
+
+  const tbody = document.querySelector('#payments-table tbody');
+  tbody.innerHTML = '';
+  PAYMENTS.forEach(p=>{
+    const t = TICKETS.find(t=>t.id===p.ticket_id);
+    const tNum = t?t.ticket_number:'—';
+    const durH = Math.floor(p.duration/60);
+    const durM = p.duration%60;
+    const durStr = durH>0?`${durH}h ${durM}m`:`${durM}m`;
+    tbody.innerHTML += `<tr>
+      <td class="mono" style="color:var(--muted)">#${p.id}</td>
+      <td class="mono" style="font-size:11px">${tNum}</td>
+      <td class="mono" style="color:var(--muted)">${durStr}</td>
+      <td class="mono" style="color:var(--warn);font-weight:700">PKR ${fmt(p.amount)}</td>
+      <td>${badgeHtml('method',p.method)}</td>
+      <td>${badgeHtml('status',p.status)}</td>
+    </tr>`;
+  });
+}
+
+// ============================================================
+// VEHICLES PANEL
+// ============================================================
+function buildVehicles(){
+  const tbody = document.querySelector('#vehicles-table tbody');
+  tbody.innerHTML = '';
+  VEHICLES.forEach(v=>{
+    const t = getType(v.type_id);
+    tbody.innerHTML += `<tr>
+      <td class="mono" style="color:var(--accent2);font-size:13px">${v.plate}</td>
+      <td style="font-weight:500">${v.owner}</td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${v.phone}</td>
+      <td>${typeBadge(t.name.toUpperCase())}</td>
+    </tr>`;
+  });
+}
+
+// ============================================================
+// STAFF PANEL
+// ============================================================
+function buildStaff(){
+  const tbody = document.querySelector('#staff-table tbody');
+  tbody.innerHTML = '';
+  ATTENDANTS.forEach(a=>{
+    tbody.innerHTML += `<tr>
+      <td style="font-weight:500">${a.name}</td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${a.username}</td>
+      <td>${badgeHtml('role',a.role)}</td>
+      <td>${badgeHtml('status',a.status)}</td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${a.phone}</td>
+    </tr>`;
+  });
+}
+
+// ============================================================
+// INIT
+// ============================================================
+buildDashboard();
+buildSlots();
+buildTickets();
+buildPayments();
+buildVehicles();
+buildStaff();
+</script>
+</body>
+</html>
